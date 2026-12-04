@@ -322,10 +322,21 @@ function hLista(){var q=hQ.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLow
   return D.PERFUMES.map(function(p,i){return {p:p,i:i}}).filter(function(x){var p=x.p,k=(p.nombre+' '+p.casa).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),dec=p.decants&&Object.keys(p.decants).length,full=Number(p.completo)>0||p.completo==='consultar';
     if(q&&k.indexOf(q)<0)return false;
     return hF==='todos'||(hF==='dec'&&dec)||(hF==='full'&&full)||(hF==='of'&&p.oferta&&p.oferta.pct)||(hF==='ag'&&(p.agotado||(p.agotadoMl||[]).length))||(hF==='nv'&&p.nuevo)||(hF==='sin'&&!dec&&!Number(p.completo))})}
+function vEvento(){var e=D.NEGOCIO.evento||{};
+  return '<div class="dv-card" style="border:2px solid #141729"><h3>Evento de descuento (Black Friday, Buen Fin, aniversario…)</h3><p>Un solo interruptor pone en descuento TODA la tienda. Los perfumes llevan la etiqueta con el nombre del evento, el precio anterior tachado, y la cinta de arriba anuncia el evento. Si un perfume ya tiene una oferta mayor, se queda con la mayor. Al terminar la fecha se apaga solo.</p><div class="dv-g">'
+   +'<div class="dv-f w">'+ck('<b>Activar evento</b>','V.activo',!!e.activo)+'</div>'
+   +campo('Nombre del evento','V.nombre',e.nombre||'Black Friday',{ph:'Black Friday'})
+   +campo('Descuento para todos (%)','V.pct',e.pct||'',{type:'number',min:1,ph:'20'})
+   +'<label class="dv-f"><span>Aplica a</span><select class="dv-in" data-p="V.aplica">'+[['todo','Decants y frascos completos'],['dec','Solo decants'],['full','Solo frascos completos']].map(function(o){return '<option value="'+o[0]+'"'+((e.aplica||'todo')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'
+   +campo('Empieza el (opcional)','V.desde',e.desde||'',{type:'date'})
+   +campo('Termina el (opcional)','V.hasta',e.hasta||'',{type:'date'})
+   +campo('Texto de la cinta durante el evento (opcional)','V.aviso',e.aviso||'',{w:1,ph:'BLACK FRIDAY · 20% EN TODA LA TIENDA'})
+   +'</div><div class="dv-acts" style="margin-top:12px"><button class="dv-bt pr" type="button" data-dv="guardar">Guardar y publicar evento</button></div></div>';
+}
 function vHer(){
   var l=hLista(),n=Object.keys(HSEL).length;
   var F=[['todos','Todos'],['dec','Con decants'],['full','Con completo'],['of','En oferta'],['ag','Agotados'],['nv','Nuevos'],['sin','Sin precio']];
-  var h='<div class="dv-card"><h3>Cambiar muchos perfumes a la vez</h3><p>1) Elige los perfumes. 2) Escoge qué hacerles. 3) Toca “Guardar y publicar” abajo.</p>'
+  var h=vEvento()+'<div class="dv-card"><h3>Cambiar muchos perfumes a la vez</h3><p>1) Elige los perfumes. 2) Escoge qué hacerles. 3) Toca “Guardar y publicar” abajo.</p>'
    +'<div class="dv-bar"><label class="dv-f" style="flex:1;min-width:200px"><span>Buscar</span><input class="dv-in" type="search" data-dv-hq value="'+esc(hQ)+'" placeholder="Nombre o marca (ej. Lattafa)"></label></div>'
    +'<div class="dv-acts" style="margin-bottom:10px">'+F.map(function(f){return '<button class="dv-bt sm'+(hF===f[0]?' pr':'')+'" type="button" data-dv="hF" data-f="'+f[0]+'" aria-pressed="'+(hF===f[0])+'">'+f[1]+'</button>'}).join('')+'</div>'
    +'<div class="dv-acts" style="margin-bottom:10px;align-items:center"><button class="dv-bt sm" type="button" data-dv="hTodos">Seleccionar los '+l.length+' de la lista</button><button class="dv-bt sm" type="button" data-dv="hNada">Quitar selección</button><b style="font-size:14px">'+n+' seleccionado'+(n===1?'':'s')+'</b></div>'
@@ -400,6 +411,7 @@ function setPath(path,raw,el){
   else if(t==='G'){if(a[1]==='pasos')D.NEGOCIO.pasos[+a[2]][+a[3]]=raw;else D.NEGOCIO[a[1]]=(el&&el.type==='checkbox')?el.checked:raw}
   else if(t==='L'){var lst=raw.split('\n').map(function(x){return x.trim()}).filter(Boolean);if(a[1]==='PAGOS')D.PAGOS=lst;else D.NEGOCIO[a[1]]=lst}
   else if(t==='E'){D.ENVIO[a[1]]=(a[1]==='costo'||a[1]==='gratisDesde')?(num(raw)||0):raw}
+  else if(t==='V'){var ev=D.NEGOCIO.evento=D.NEGOCIO.evento||{};if(a[1]==='activo')ev.activo=el.checked;else if(a[1]==='pct'){var vp=num(raw);ev.pct=vp?Math.min(90,vp):0}else ev[a[1]]=raw}
   else if(t==='R'){D.PROMO[a[1]]=num(raw)||0}
   marcar();
 }
@@ -533,7 +545,7 @@ var enEdicion=false,raf=0;
 function edicion(){enEdicion=true;barra();ponerBotones()}
 function quitarEdicion(){enEdicion=false;var b=document.getElementById('dv-barra');if(b)b.remove();document.querySelectorAll('.dvq').forEach(function(x){x.remove()})}
 function barra(){if(document.getElementById('dv-barra'))return;var d=document.createElement('div');d.id='dv-barra';d.setAttribute('role','toolbar');d.setAttribute('aria-label','Edición del catálogo');
- d.innerHTML='<span>Modo edición</span><button type="button" class="pr" data-dvb="nuevo">+ Agregar perfume</button><button type="button" data-dvb="panel">Abrir panel</button><button type="button" data-dvb="salir">Salir</button>';document.body.appendChild(d)}
+ d.innerHTML='<span>Modo edición</span><button type="button" class="pr" data-dvb="nuevo">+ Agregar perfume</button><button type="button" data-dvb="evento">Evento / Black Friday</button><button type="button" data-dvb="panel">Abrir panel</button><button type="button" data-dvb="salir">Salir</button>';document.body.appendChild(d)}
 function infoP(i){return (window.__DEV_BASE.PERFUMES||[])[i]}
 function tieneDec(p){return p&&p.decants&&Object.keys(p.decants).some(function(k){return p.decants[k]!==''&&p.decants[k]!=null})}
 function ponerBotones(){if(!enEdicion)return;
@@ -553,6 +565,7 @@ document.addEventListener('click',function(e){
  e.preventDefault();e.stopPropagation();
  if(b.dataset.dvb==='nuevo'){tab='perf';abrirPanel();var n=document.querySelector('[data-dv="nuevo"]');if(n)n.click();return}
  if(b.dataset.dvb==='panel'){abrirPanel();return}
+ if(b.dataset.dvb==='evento'){tab='her';abrirPanel();return}
  if(b.dataset.dvb==='salir'){ss(KSES,null);ss('astrove-dev-c',null);quitarEdicion();aviso('Saliste del modo edición');return}
  var i=+b.closest('.dvq').dataset.i,a=b.dataset.dvq;
  if(a==='editar'){tab='perf';abrirPanel();abierto=i;filtro='';pintar();var it=document.getElementById('dv-it-'+i);if(it)it.scrollIntoView({block:'start'});return}

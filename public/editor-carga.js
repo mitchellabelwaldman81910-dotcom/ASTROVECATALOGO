@@ -3,6 +3,17 @@
    Si guardaste cambios desde el modo desarrollador, este archivo los
    aplica encima de productos.js y notas.js antes de que se dibuje la página.
    ===================================================================== */
+
+/* Fotos: si una falla, se reintenta sola (y si es .avif y el equipo no lo soporta, usa la copia .webp) */
+document.addEventListener('error', function (e) {
+  var im = e.target; if (!im || im.tagName !== 'IMG') return;
+  var s = im.getAttribute('src') || ''; if (!s || s.indexOf('data:') === 0) return;
+  var base = s.replace(/([?&])rt=[^&]*$/, '').replace(/[?&]$/, '');
+  if (/\.avif$/i.test(base) && !im.dataset.wb) { e.stopPropagation(); im.dataset.wb = '1'; im.src = base.replace(/\.avif$/i, '.webp'); return; }
+  var n = +(im.dataset.rt || 0);
+  if (n < 3) { e.stopPropagation(); im.dataset.rt = n + 1;
+    setTimeout(function () { if (im.isConnected) im.src = base + (base.indexOf('?') > -1 ? '&' : '?') + 'rt=' + (n + 1) + '-' + Date.now(); }, 600 * (n + 1)); }
+}, true);
 (function(){
   var KEY = 'astrove-dev-datos';
   function copia(o){ return JSON.parse(JSON.stringify(o)); }
@@ -37,7 +48,14 @@
   // Cinta de aviso e Instagram editables
   try {
     var mq = document.getElementById('marq');
-    if (mq) {
+    var ev = NEGOCIO.evento, d = new Date(),
+        hoy = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    var evOn = ev && ev.activo && +ev.pct > 0 && !(ev.desde && ev.desde > hoy) && !(ev.hasta && ev.hasta < hoy);
+    if (mq && evOn) {
+      var tx = ev.aviso || ((ev.nombre || 'Oferta especial') + ' · −' + ev.pct + '% ' + (ev.aplica === 'dec' ? 'en todos los decants' : ev.aplica === 'full' ? 'en perfumes completos' : 'en toda la tienda'));
+      var sp0 = mq.querySelector('span'); if (sp0) sp0.textContent = [tx, tx, tx].join(' · ');
+      mq.style.display = '';
+    } else if (mq) {
       if (NEGOCIO.avisoActivo === false) mq.style.display = 'none';
       else if (NEGOCIO.aviso) { var t = String(NEGOCIO.aviso); var sp = mq.querySelector('span'); if (sp) sp.textContent = [t, t, t].join(' · '); }
     }
