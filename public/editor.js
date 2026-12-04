@@ -55,6 +55,7 @@ function armar(){ // vuelve a la forma de productos.js / notas.js
     if(p.para)o.para=p.para;
     if(p.nuevo)o.nuevo=true;
     if(p.agotado)o.agotado=true;
+    if(p.agotadoDec&&!p.agotado)o.agotadoDec=true;
     var ag=(p.agotadoMl||[]).filter(function(m){return m==='full'||o.decants[m]!=null});if(ag.length&&!p.agotado)o.agotadoMl=ag;
     if(p.oferta&&+p.oferta.pct>0)o.oferta={pct:Math.min(90,+p.oferta.pct),hasta:p.oferta.hasta||''};
     var n={};Object.keys(p.notas||{}).forEach(function(k){var v=p.notas[k];if(v!==''&&v!=null&&v!==0)n[k]=v});
@@ -100,6 +101,7 @@ function productosJS(g){
     if(p.para)s+=', para: '+jsStr(p.para);
     if(p.nuevo)s+=', nuevo: true';
     if(p.agotado)s+=', agotado: true';
+    if(p.agotadoDec&&!p.agotado)s+=', agotadoDec: true';
     if(p.agotadoMl)s+=', agotadoMl: '+JSON.stringify(p.agotadoMl);
     if(p.oferta)s+=', oferta: '+objCorto(p.oferta);
     return s+' }';
@@ -287,6 +289,7 @@ function formPerf(p,i){
   h+='<h3>Frasco completo</h3>'+campo('Precio completo (0 = no se vende)',P+'completo',cons?'':(p.completo||0),{type:'number',min:0})+'<div class="dv-f" style="justify-content:flex-end">'+ck('Mostrar “consultar precio”',P+'consultar',cons)+'</div>';
   var agl=p.agotadoMl||[],conDec=ML.filter(function(m){return p.decants&&p.decants[m]!=null&&p.decants[m]!==''});
   h+='<h3>Disponibilidad</h3><div class="dv-f w">'+ck('Todo agotado (decants y frasco completo)',P+'agotado',p.agotado)+'</div>';
+  if(!p.agotado&&conDec.length)h+='<div class="dv-f w">'+ck('Solo decants agotados (sigue visible en Decants con la etiqueta Agotado; el frasco completo no cambia)',P+'agotadoDec',p.agotadoDec)+'</div>';
   if(!p.agotado&&(conDec.length||Number(p.completo)||cons))h+='<div class="dv-ml">'+conDec.map(function(m){return ck(m+' ml agotado',P+'ag.'+m,agl.indexOf(m)>-1)}).join('')+(Number(p.completo)||cons?ck('Completo agotado',P+'ag.full',agl.indexOf('full')>-1):'')+'</div>';
   var of=p.oferta||{};
   h+='<h3>Oferta · los precios bajan solos en la tienda</h3>'+campo('Descuento (%) · vacío = sin oferta',P+'oferta.pct',of.pct||'',{type:'number',min:0})+campo('Termina el (opcional)',P+'oferta.hasta',of.hasta||'',{type:'date'});
@@ -321,7 +324,7 @@ var HSEL={},hQ='',hF='todos';
 function hLista(){var q=hQ.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   return D.PERFUMES.map(function(p,i){return {p:p,i:i}}).filter(function(x){var p=x.p,k=(p.nombre+' '+p.casa).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),dec=p.decants&&Object.keys(p.decants).length,full=Number(p.completo)>0||p.completo==='consultar';
     if(q&&k.indexOf(q)<0)return false;
-    return hF==='todos'||(hF==='dec'&&dec)||(hF==='full'&&full)||(hF==='of'&&p.oferta&&p.oferta.pct)||(hF==='ag'&&(p.agotado||(p.agotadoMl||[]).length))||(hF==='nv'&&p.nuevo)||(hF==='sin'&&!dec&&!Number(p.completo))})}
+    return hF==='todos'||(hF==='dec'&&dec)||(hF==='full'&&full)||(hF==='of'&&p.oferta&&p.oferta.pct)||(hF==='ag'&&(p.agotado||p.agotadoDec||(p.agotadoMl||[]).length))||(hF==='nv'&&p.nuevo)||(hF==='sin'&&!dec&&!Number(p.completo))})}
 function vEvento(){var e=D.NEGOCIO.evento||{};
   return '<div class="dv-card" style="border:2px solid #141729"><h3>Evento de descuento (Black Friday, Buen Fin, aniversario…)</h3><p>Un solo interruptor pone en descuento TODA la tienda. Los perfumes llevan la etiqueta con el nombre del evento, el precio anterior tachado, y la cinta de arriba anuncia el evento. Si un perfume ya tiene una oferta mayor, se queda con la mayor. Al terminar la fecha se apaga solo.</p><div class="dv-g">'
    +'<div class="dv-f w">'+ck('<b>Activar evento</b>','V.activo',!!e.activo)+'</div>'
@@ -343,7 +346,7 @@ function vHer(){
    +'<div style="max-height:300px;overflow:auto;border:1px solid #dcdfec;border-radius:12px;background:#fff">'+l.map(function(x){var p=x.p;return '<label class="dv-ck" style="padding:8px 12px;border-bottom:1px solid #eef0f6"><input type="checkbox" data-hsel="'+x.i+'"'+(HSEL[x.i]?' checked':'')+'><span style="flex:1">'+esc(p.nombre)+' <small style="color:#5a5f78">· '+esc(p.casa)+'</small></span>'+etiq(p)+'</label>'}).join('')+(l.length?'':'<div class="dv-vac">No hay perfumes con ese filtro.</div>')+'</div></div>';
   h+='<div class="dv-card"><h3>Ofertas</h3><div class="dv-g">'+'<label class="dv-f"><span>Descuento (%)</span><input class="dv-in" id="dv-h-pct" type="number" min="1" max="90" placeholder="15"></label><label class="dv-f"><span>Termina el (opcional)</span><input class="dv-in" id="dv-h-hasta" type="date"></label></div><div class="dv-acts" style="margin-top:10px"><button class="dv-bt pr" type="button" data-dv="hOferta">Poner oferta a los seleccionados</button><button class="dv-bt" type="button" data-dv="hQuitaOferta">Quitar oferta</button></div></div>';
   h+='<div class="dv-card"><h3>Subir o bajar precios</h3><p>Usa un número positivo para subir (10 = +10%) o negativo para bajar (-10). Los precios quedan terminando en 0.</p><div class="dv-g"><label class="dv-f"><span>Cambio (%)</span><input class="dv-in" id="dv-h-aj" type="number" placeholder="10"></label><label class="dv-f"><span>Aplicar a</span><select class="dv-in" id="dv-h-donde"><option value="ambos">Decants y frasco completo</option><option value="dec">Solo decants</option><option value="full">Solo frasco completo</option></select></label></div><div class="dv-acts" style="margin-top:10px"><button class="dv-bt pr" type="button" data-dv="hPrecio">Cambiar precios</button></div></div>';
-  h+='<div class="dv-card"><h3>Etiquetas y disponibilidad</h3><div class="dv-acts"><button class="dv-bt" type="button" data-dv="hNuevo">Marcar como Nuevo</button><button class="dv-bt" type="button" data-dv="hQuitaNuevo">Quitar Nuevo</button><button class="dv-bt" type="button" data-dv="hAgotar">Marcar agotados</button><button class="dv-bt" type="button" data-dv="hDisp">Marcar disponibles</button><button class="dv-bt" type="button" data-dv="hCarr">Poner en el carrusel</button><button class="dv-bt" type="button" data-dv="hQuitaCarr">Quitar del carrusel</button></div></div>';
+  h+='<div class="dv-card"><h3>Etiquetas y disponibilidad</h3><div class="dv-acts"><button class="dv-bt" type="button" data-dv="hNuevo">Marcar como Nuevo</button><button class="dv-bt" type="button" data-dv="hQuitaNuevo">Quitar Nuevo</button><button class="dv-bt" type="button" data-dv="hAgotar">Marcar agotados</button><button class="dv-bt" type="button" data-dv="hAgotarDec">Agotar solo decants (siguen visibles)</button><button class="dv-bt" type="button" data-dv="hDisp">Marcar disponibles</button><button class="dv-bt" type="button" data-dv="hCarr">Poner en el carrusel</button><button class="dv-bt" type="button" data-dv="hQuitaCarr">Quitar del carrusel</button></div></div>';
   h+='<div class="dv-card"><h3>Pasar a decants con los mismos precios</h3><p>Pon precios por tamaño y se aplican a todos los seleccionados (útil para pasar completos a decants).</p><div class="dv-ml">'+ML.map(function(m){return '<label class="dv-f"><span>'+m+' ml ($)</span><input class="dv-in" id="dv-h-d'+m+'" type="number" min="0"></label>'}).join('')+'</div><div class="dv-acts" style="margin-top:10px"><button class="dv-bt pr" type="button" data-dv="hDecants">Poner estos precios de decant</button></div></div>';
   return h;
 }
@@ -397,6 +400,7 @@ function setPath(path,raw,el){
     if(f==='decants'){p.decants=p.decants||{};var v=num(raw);if(v===null)delete p.decants[a[3]];else p.decants[a[3]]=v}
     else if(f==='destacado'||f==='nuevo'){p[f]=el.checked}
     else if(f==='agotado'){p.agotado=el.checked;setTimeout(pintar,0)}
+    else if(f==='agotadoDec'){p.agotadoDec=el.checked}
     else if(f==='ag'){var key=a[3]==='full'?'full':Number(a[3]);p.agotadoMl=(p.agotadoMl||[]).filter(function(x){return x!==key});if(el.checked)p.agotadoMl.push(key)}
     else if(f==='oferta'){p.oferta=p.oferta||{};if(a[3]==='pct'){var pc=num(raw);if(pc===null||pc<=0)delete p.oferta.pct;else p.oferta.pct=Math.min(90,pc)}else p.oferta.hasta=raw;if(!p.oferta.pct&&!p.oferta.hasta)delete p.oferta}
     else if(f==='portada'){var k=D.PORTADA_PERFUMES.indexOf(p.nombre);if(el.checked&&k<0)D.PORTADA_PERFUMES.push(p.nombre);if(!el.checked&&k>-1)D.PORTADA_PERFUMES.splice(k,1)}
@@ -433,7 +437,7 @@ function cambio(e){
   if(el.dataset.foto2!=null&&el.files&&el.files[0])subirFoto(+el.dataset.foto2,el.files[0],'foto2');
   if(el.hasAttribute('data-resp')&&el.files&&el.files[0])cargarResp(el.files[0]);
 }
-function etiq(p){var port=D.PORTADA_PERFUMES.indexOf(p.nombre)>-1,ag=(p.agotadoMl||[]).length;return (p.nuevo?'<span class="dv-tag nv">Nuevo</span>':'')+(p.oferta&&p.oferta.pct?'<span class="dv-tag of">−'+p.oferta.pct+'%</span>':'')+(p.agotado?'<span class="dv-tag ag">Agotado</span>':ag?'<span class="dv-tag ag">'+ag+' agotado'+(ag>1?'s':'')+'</span>':'')+(p.destacado?'<span class="dv-tag">Carrusel</span>':'')+(port?'<span class="dv-tag">Portada</span>':'')}
+function etiq(p){var port=D.PORTADA_PERFUMES.indexOf(p.nombre)>-1,ag=(p.agotadoMl||[]).length;return (p.agotadoDec&&!p.agotado?'<span class="dv-tag ag">Decants agotados</span>':'')+(p.nuevo?'<span class="dv-tag nv">Nuevo</span>':'')+(p.oferta&&p.oferta.pct?'<span class="dv-tag of">−'+p.oferta.pct+'%</span>':'')+(p.agotado?'<span class="dv-tag ag">Agotado</span>':ag?'<span class="dv-tag ag">'+ag+' agotado'+(ag>1?'s':'')+'</span>':'')+(p.destacado?'<span class="dv-tag">Carrusel</span>':'')+(port?'<span class="dv-tag">Portada</span>':'')}
 function refrescaFila(i){var p=D.PERFUMES[i],b=$('#dv-it-'+i+' .tx');if(!b)return;b.innerHTML='<b>'+esc(p.nombre||'(sin nombre)')+etiq(p)+'</b><small>'+esc(p.casa||'')+' · '+esc(resumen(p))+'</small>'}
 function leerCodigos(){var o={};document.querySelectorAll('[data-cod]').forEach(function(inp){var k=inp.dataset.cod,c=inp.value.trim(),p=document.querySelector('[data-codp="'+k+'"]');if(c)o[c]=num(p&&p.value)||0});D.CODIGOS=o;marcar()}
 function subirFoto(i,file,campoF){campoF=campoF||'foto';
@@ -504,7 +508,8 @@ function clic(e){
   else if(a==='hNuevo')hAplicar(function(p){p.nuevo=true});
   else if(a==='hQuitaNuevo')hAplicar(function(p){p.nuevo=false});
   else if(a==='hAgotar')hAplicar(function(p){p.agotado=true});
-  else if(a==='hDisp')hAplicar(function(p){p.agotado=false;p.agotadoMl=[]});
+  else if(a==='hAgotarDec')hAplicar(function(p){p.agotadoDec=true});
+  else if(a==='hDisp')hAplicar(function(p){p.agotado=false;p.agotadoDec=false;p.agotadoMl=[]});
   else if(a==='hCarr')hAplicar(function(p){p.destacado=true});
   else if(a==='hQuitaCarr')hAplicar(function(p){p.destacado=false});
   else if(a==='hDecants'){var dd={},dn2=0;ML.forEach(function(m){var v=num(($('#dv-h-d'+m)||{}).value);if(v!==null&&v>0){dd[m]=v;dn2++}});if(!dn2){aviso('Pon al menos un precio',1);return}hAplicar(function(p){p.decants=JSON.parse(JSON.stringify(dd))})}
@@ -552,9 +557,9 @@ function ponerBotones(){if(!enEdicion)return;
  document.querySelectorAll('#view .card').forEach(function(c){
   var el=c.hasAttribute('data-i')?c:c.querySelector('[data-i]');if(!el)return;var i=+el.dataset.i,p=infoP(i);if(!p)return;
   var ph=c.querySelector('.ph')||c;var ya=ph.querySelector('.dvq');if(ya&&+ya.dataset.i===i)return;if(ya)ya.remove();
-  var of=p.oferta&&+p.oferta.pct>0,ag=p.agotado||(p.agotadoMl||[]).length;
+  var of=p.oferta&&+p.oferta.pct>0,ag=p.agotado||p.agotadoDec||(p.agotadoMl||[]).length;
   var q=document.createElement('div');q.className='dvq';q.dataset.i=i;
-  q.innerHTML='<button type="button" data-dvq="editar">Editar</button><button type="button" data-dvq="oferta"'+(of?' class="of"':'')+'>'+(of?'Oferta −'+p.oferta.pct+'%':'Poner oferta')+'</button><button type="button" data-dvq="agotado"'+(ag?' class="ag"':'')+'>'+(p.agotado?'Agotado':ag?'Agotado parcial':'Agotar')+'</button>'+(tieneDec(p)?'':'<button type="button" class="pd" data-dvq="decant">Pasar a decants</button>');
+  q.innerHTML='<button type="button" data-dvq="editar">Editar</button><button type="button" data-dvq="oferta"'+(of?' class="of"':'')+'>'+(of?'Oferta −'+p.oferta.pct+'%':'Poner oferta')+'</button><button type="button" data-dvq="agotado"'+(ag?' class="ag"':'')+'>'+(p.agotado?'Agotado':p.agotadoDec?'Decants agotados':ag?'Agotado parcial':'Agotar')+'</button>'+(tieneDec(p)&&!p.agotado?'<button type="button" data-dvq="agdec"'+(p.agotadoDec?' class="ag"':'')+'>'+(p.agotadoDec?'Volver a poner decants':'Solo agotar decants')+'</button>':'')+(tieneDec(p)?'':'<button type="button" class="pd" data-dvq="decant">Pasar a decants</button>');
   if(getComputedStyle(ph).position==='static')ph.style.position='relative';ph.appendChild(q)})}
 var vw2=document.getElementById('view');
 if(vw2)new MutationObserver(function(){if(!enEdicion||raf)return;raf=requestAnimationFrame(function(){raf=0;ponerBotones()})}).observe(vw2,{childList:true,subtree:true});
@@ -569,6 +574,7 @@ document.addEventListener('click',function(e){
  if(b.dataset.dvb==='salir'){ss(KSES,null);ss('astrove-dev-c',null);quitarEdicion();aviso('Saliste del modo edición');return}
  var i=+b.closest('.dvq').dataset.i,a=b.dataset.dvq;
  if(a==='editar'){tab='perf';abrirPanel();abierto=i;filtro='';pintar();var it=document.getElementById('dv-it-'+i);if(it)it.scrollIntoView({block:'start'});return}
+ if(a==='agdec'){cargarEstado();var pp=D.PERFUMES[i];pp.agotadoDec=!pp.agotadoDec;guardarYa();return}
  if(a==='oferta')qOferta(i);else if(a==='agotado')qAgotado(i);else if(a==='decant')qDecant(i);
 },true);
 
@@ -585,8 +591,8 @@ function qOferta(i){cargarEstado();var p=D.PERFUMES[i],of=p.oferta||{};
  function(f,quitar){if(quitar){delete p.oferta}else{var v=num(f.pct.value);if(!v||v<=0){aviso('Escribe el porcentaje',1);return}p.oferta={pct:Math.min(90,v),hasta:f.hasta.value||''}}guardarYa()})}
 
 function qAgotado(i){cargarEstado();var p=D.PERFUMES[i],agl=p.agotadoMl||[],ms=ML.filter(function(m){return p.decants&&p.decants[m]!=null&&p.decants[m]!==''}),full=Number(p.completo)||p.completo==='consultar';
- modal('<h2>Disponibilidad · '+nombreP(i)+'</h2><p>Lo agotado se ve gris en la tienda y no se puede pedir.</p><label class="dv-ck"><input type="checkbox" name="todo"'+(p.agotado?' checked':'')+'>Todo agotado</label><div class="ml">'+ms.map(function(m){return '<label class="dv-ck"><input type="checkbox" name="m'+m+'"'+(agl.indexOf(m)>-1?' checked':'')+'>'+m+' ml</label>'}).join('')+(full?'<label class="dv-ck"><input type="checkbox" name="mfull"'+(agl.indexOf('full')>-1?' checked':'')+'>Completo</label>':'')+'</div>',
- function(f){p.agotado=f.todo.checked;var l=[];ms.forEach(function(m){if(f['m'+m]&&f['m'+m].checked)l.push(m)});if(full&&f.mfull&&f.mfull.checked)l.push('full');p.agotadoMl=l;guardarYa()})}
+ modal('<h2>Disponibilidad · '+nombreP(i)+'</h2><p>Lo agotado se ve gris en la tienda y no se puede pedir.</p><label class="dv-ck"><input type="checkbox" name="todo"'+(p.agotado?' checked':'')+'>Todo agotado</label><label class="dv-ck"><input type="checkbox" name="dec"'+(p.agotadoDec?' checked':'')+'>Solo decants agotados (sigue visible en Decants)</label><div class="ml">'+ms.map(function(m){return '<label class="dv-ck"><input type="checkbox" name="m'+m+'"'+(agl.indexOf(m)>-1?' checked':'')+'>'+m+' ml</label>'}).join('')+(full?'<label class="dv-ck"><input type="checkbox" name="mfull"'+(agl.indexOf('full')>-1?' checked':'')+'>Completo</label>':'')+'</div>',
+ function(f){p.agotado=f.todo.checked;p.agotadoDec=!!(f.dec&&f.dec.checked);var l=[];ms.forEach(function(m){if(f['m'+m]&&f['m'+m].checked)l.push(m)});if(full&&f.mfull&&f.mfull.checked)l.push('full');p.agotadoMl=l;guardarYa()})}
 
 function qDecant(i){cargarEstado();var p=D.PERFUMES[i];
  modal('<h2>Pasar a decants · '+nombreP(i)+'</h2><p>Pon el precio de cada tamaño que vas a vender. Deja vacío el que no vendas. Saldrá en la sección Decants.</p><div class="ml">'+ML.map(function(m){return '<label class="dv-f"><span>'+m+' ml ($)</span><input class="dv-in" name="d'+m+'" type="number" min="0"></label>'}).join('')+'</div><label class="dv-ck"><input type="checkbox" name="quitarFull">Quitar de Perfumes completos</label>',

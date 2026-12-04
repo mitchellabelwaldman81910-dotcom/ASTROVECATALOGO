@@ -37,7 +37,7 @@ p{margin:0;font-size:15px;line-height:1.55;color:#11131c}
 .ph{position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.5);box-shadow:0 0 0 1px #d6d9e6}
 .ph .lt{position:absolute;inset:0}
 .nofoto{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-size:11px;color:#4a4d58;border:1px dashed #9397ab;border-radius:8px}
-.tag{display:inline-flex;font-size:11px;padding:3px 10px;border-radius:6px;background:#e7e5fe;color:#040509}.tgs{position:absolute;top:8px;left:8px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}.tag.tg-of{background:#1f4fbf;color:#fff;font-weight:600}.tag.tg-ev{background:#000;color:#fff;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:10px}.tag.tg-nv{background:#11131c;color:#fff;letter-spacing:.08em;text-transform:uppercase;font-size:10px}
+.tag{display:inline-flex;font-size:11px;padding:3px 10px;border-radius:6px;background:#e7e5fe;color:#040509}.tgs{position:absolute;top:8px;left:8px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}.tag.tg-of{background:#1f4fbf;color:#fff;font-weight:600}.card.dag .ph img{filter:grayscale(.85);opacity:.55}.tag.tg-ev{background:#000;color:#fff;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:10px}.tag.tg-nv{background:#11131c;color:#fff;letter-spacing:.08em;text-transform:uppercase;font-size:10px}
 .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 16px;border-radius:8px;border:1px solid #1f4fbf;background:transparent;color:#6a5fc0;font-size:14px;text-decoration:none;transition:background .2s,transform .2s}
 .btn:hover{background:rgba(31,79,191,.12)}.btn:active{background:rgba(31,79,191,.22);transform:scale(.98)}
 .btn.sec{border-color:#c2c6d4;color:#040509}
@@ -670,7 +670,7 @@ var P=PERFUMES.map(function(p,i){p.i=i;var d0=p.decants||{},ag=(p.agotadoMl||[])
  p.ofEv=!!EV&&(evD>of||evF>of);p.of=Math.max(Object.keys(d0).length?ofD:0,(p.completo>0?ofF:0))||0;p.ofHasta=p.ofEv?EV.hasta:(of?(p.oferta.hasta||''):'');p.d={};p.d0={};
  Object.keys(d0).forEach(function(m){p.d0[m]=d0[m];p.d[m]=ofD?r10(d0[m]*(100-ofD)/100):d0[m]});
  var all=Object.keys(d0).map(Number).sort(function(a,b){return a-b}),todo=!!p.agotado;p.hadDec=all.length>0;
- p.mlsAg=todo?all:all.filter(function(m){return ag.indexOf(String(m))>-1});
+ p.mlsAg=(todo||p.agotadoDec)?all:all.filter(function(m){return ag.indexOf(String(m))>-1});
  p.mls=all.filter(function(m){return p.mlsAg.indexOf(m)<0});
  p.cons=p.completo==='consultar';var f0=p.cons?0:(p.completo||0);p.full0=f0;p.hadFull=f0>0||p.cons;
  p.fullAg=p.hadFull&&(todo||ag.indexOf('full')>-1);if(p.fullAg)p.cons=false;
@@ -819,8 +819,9 @@ if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https
  function off(){if(document.getElementById('offv'))return;var d=document.createElement('div');d.id='offv';d.style.cssText='position:fixed;inset:0;z-index:999;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:32px;font-family:inherit';d.innerHTML='<div style="font-size:13px;letter-spacing:.5em;margin-right:-.5em">ASTROVÈ</div><div style="font-size:26px;font-weight:500">Sin conexión</div><div style="font-size:15px;line-height:1.5;opacity:.75;max-width:300px">Conéctate a internet para ver el catálogo y los precios actualizados.</div>';document.body.appendChild(d)}
  addEventListener('offline',off);addEventListener('online',function(){location.reload()});if(!navigator.onLine)off();
 })();
-function cardP(p,i,price){return '<div class="card" data-a="open" data-i="'+p.i+'" style="animation-delay:'+(i*55)+'ms"><div class="ph">'+fotoCat(p,i)+tagsP(p)+'</div><span class="k" style="letter-spacing:.14em">'+esc(p.casa)+'</span><span class="n">'+esc(p.nombre)+'</span><span class="p">'+price+'</span></div>'}
-function priceLabel(p){if(!priced(p))return p.agotado?'Agotado':'Precio a consultar';if(S.modo==='full')return p.full?fmt(p.full)+' · completo':'Solo decants';return p.mls.length?Math.min.apply(null,p.mls)+'ml desde '+fmt(minD(p)):'Solo completo '+fmt(p.full)}
+function tagsD(p){if(p.hadDec&&!p.mls.length)return '<div class="tgs"><span class="tag">Agotado</span>'+(p.nuevo?'<span class="tag tg-nv">Nuevo</span>':'')+'</div>';return tagsP(p)}
+function cardP(p,i,price){return '<div class="card'+(p.hadDec&&!p.mls.length?' dag':'')+'" data-a="open" data-i="'+p.i+'" style="animation-delay:'+(i*55)+'ms"><div class="ph">'+fotoCat(p,i)+tagsD(p)+'</div><span class="k" style="letter-spacing:.14em">'+esc(p.casa)+'</span><span class="n">'+esc(p.nombre)+'</span><span class="p">'+price+'</span></div>'}
+function priceLabel(p){if(S.modo!=='full'&&p.hadDec&&!p.mls.length)return p.full>0?'Agotado en decants · completo disponible':'Agotado';if(!priced(p))return p.agotado?'Agotado':'Precio a consultar';if(S.modo==='full')return p.full?fmt(p.full)+' · completo':'Solo decants';return p.mls.length?Math.min.apply(null,p.mls)+'ml desde '+fmt(minD(p)):'Solo completo '+fmt(p.full)}
 function vialH(ml,a,b){return Math.round(a+Math.sqrt(ml/20)*b)}
 
 var V=(window.PORTADA||'b');
@@ -853,7 +854,7 @@ function vHome(){
  sensHTML()+'</div></div>'}
 function gridHTML(){
  if(S.dtipo==='Del día'){$('#cnt')&&($('#cnt').textContent='');return ''}
- var all=P.filter(function(p){return p.mls.length||p.hadDec&&p.agotado}),k=0,h='';
+ var all=P.filter(function(p){return p.mls.length||p.hadDec&&(p.agotado||p.mlsAg.length)}),k=0,h='';
  $('#cnt')&&($('#cnt').textContent=all.length+(all.length===1?' fragancia':' fragancias'));
  ['Diseñador','Nicho','Árabe'].forEach(function(s){var a=all.filter(function(p){return tipoDe(p)===s});if(!a.length)return;
   h+='<div class="dsec" style="grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:'+(k?'30px':'4px')+' 0 12px;border-bottom:1px solid #d6d9e6"><span style="font-size:26px;font-weight:500;letter-spacing:.02em;color:#040509;line-height:1.1">'+(s==='Nicho'?'Decants nicho':s==='Árabe'?'Decants árabes':'Decants de diseñador')+'</span><span style="font-size:13px;font-weight:500;color:#2a2546;background:#e7e3fb;border-radius:999px;padding:3px 11px">'+a.length+'</span></div>';
