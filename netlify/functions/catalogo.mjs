@@ -27,6 +27,27 @@ export default async (req) => {
   let body;
   try { body = await req.json(); } catch { return json({ error: "Solicitud inválida" }, 400); }
 
+  // Pedido de un cliente: no lleva contraseña, solo se registra para verlo en el panel.
+  if (body.accion === "pedido") {
+    const d = body.pedido;
+    const txt = JSON.stringify(d || null);
+    if (!d || !Array.isArray(d.items) || !d.items.length || d.items.length > 60 || txt.length > 20000) return json({ error: "Pedido inválido" }, 400);
+    const corto = (v, n) => String(v == null ? "" : v).slice(0, n);
+    const num = (v) => (Number.isFinite(+v) ? Math.round(+v) : 0);
+    const fecha = new Date().toISOString();
+    const id = fecha.replace(/[-:.TZ]/g, "") + randomBytes(3).toString("hex");
+    const c = d.cliente || {};
+    const limpio = {
+      id, fecha, estado: "nuevo",
+      items: d.items.map((x) => ({ nombre: corto(x.nombre, 120), casa: corto(x.casa, 80), tam: corto(x.tam, 20), q: num(x.q), precio: num(x.precio) })),
+      subtotal: num(d.subtotal), promo: num(d.promo), codigo: corto(d.codigo, 30), codDesc: num(d.codDesc),
+      envio: num(d.envio), total: num(d.total), tipoEnvio: corto(d.tipoEnvio, 20), pago: corto(d.pago, 40),
+      cliente: { nom: corto(c.nom, 100), tel: corto(c.tel, 20), dir: corto(c.dir, 160), int: corto(c.int, 40), col: corto(c.col, 100), cp: corto(c.cp, 10), mun: corto(c.mun, 80), ref: corto(c.ref, 200) },
+    };
+    await getStore({ name: "pedidos", consistency: "strong" }).setJSON(id, limpio);
+    return json({ ok: true, id });
+  }
+
   const guardada = (await datos.get("clave")) || CLAVE_INICIAL;
   if (sha(body.clave || "") !== guardada) {
     await new Promise((r) => setTimeout(r, 900)); // frena intentos repetidos
@@ -70,6 +91,31 @@ export default async (req) => {
       const prev = await datos.get("datos");
       if (prev) await datos.set("respaldo/" + new Date().toISOString(), prev);
       await datos.delete("datos");
+      return json({ ok: true });
+    }
+
+    case "pedidos": {
+      const st = getStore({ name: "pedidos", consistency: "strong" });
+      const { blobs } = await st.list();
+      const ids = blobs.map((b) => b.key).sort().reverse().slice(0, 300);
+      const lista = (await Promise.all(ids.map((k) => st.get(k, { type: "json" })))).filter(Boolean);
+      return json({ ok: true, pedidos: lista, total: blobs.length });
+    }
+
+    case "pedidoEstado": {
+      const st = getStore({ name: "pedidos", consistency: "strong" });
+      const id = String(body.id || "");
+      const estados = ["nuevo", "confirmado", "entregado", "cancelado"];
+      if (!estados.includes(body.estado)) return json({ error: "Estado inválido" }, 400);
+      const p = await st.get(id, { type: "json" });
+      if (!p) return json({ error: "No existe ese pedido" }, 404);
+      p.estado = body.estado;
+      await st.setJSON(id, p);
+      return json({ ok: true });
+    }
+
+    case "pedidoBorrar": {
+      await getStore({ name: "pedidos", consistency: "strong" }).delete(String(body.id || ""));
       return json({ ok: true });
     }
 
