@@ -26,12 +26,24 @@
       if (g.CODIGOS) reemplazaObj(CODIGOS, g.CODIGOS);
       if (g.PAGOS) reemplazaLista(PAGOS, g.PAGOS);
       if (g.NEGOCIO) reemplazaObj(NEGOCIO, g.NEGOCIO);
+      if (g.TAMANOS && g.TAMANOS.length) reemplazaLista(TAMANOS, g.TAMANOS.slice().sort(function(a,b){ return a.ml - b.ml; }));
       if (g.PORTADA_PERFUMES) reemplazaLista(PORTADA_PERFUMES, g.PORTADA_PERFUMES);
       if (g.PERFUMES) reemplazaLista(PERFUMES, g.PERFUMES);
       if (g.NOTAS) reemplazaObj(NOTAS, g.NOTAS);
       window.__DEV_ACTIVO = g.savedAt || true;
     } catch(e) { console.warn('[editor] no se pudieron aplicar los cambios guardados', e); }
   }
+
+  // Cinta de aviso e Instagram editables
+  try {
+    var mq = document.getElementById('marq');
+    if (mq) {
+      if (NEGOCIO.avisoActivo === false) mq.style.display = 'none';
+      else if (NEGOCIO.aviso) { var t = String(NEGOCIO.aviso); var sp = mq.querySelector('span'); if (sp) sp.textContent = [t, t, t].join(' · '); }
+    }
+    var ig = document.getElementById('ig');
+    if (ig && NEGOCIO.instagram && /^https?:\/\//.test(NEGOCIO.instagram)) ig.href = NEGOCIO.instagram;
+  } catch (e) {}
 
   // Todo perfume necesita su ficha de notas (aunque esté vacía) para que la página no falle
   PERFUMES.forEach(function(p){ if (!NOTAS[p.nombre]) NOTAS[p.nombre] = {}; });

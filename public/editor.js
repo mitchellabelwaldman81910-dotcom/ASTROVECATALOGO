@@ -50,6 +50,9 @@ function armar(){ // vuelve a la forma de productos.js / notas.js
     o.completo=p.completo==='consultar'?'consultar':(Number(p.completo)||0);
     if(p.color)o.color=p.color;
     if(p.destacado)o.destacado=true;
+    if(p.foto2)o.foto2=p.foto2;
+    if(p.categoria)o.categoria=p.categoria;
+    if(p.para)o.para=p.para;
     if(p.nuevo)o.nuevo=true;
     if(p.agotado)o.agotado=true;
     var ag=(p.agotadoMl||[]).filter(function(m){return m==='full'||o.decants[m]!=null});if(ag.length&&!p.agotado)o.agotadoMl=ag;
@@ -92,6 +95,9 @@ function productosJS(g){
     var s='  { nombre: '+jsStr(p.nombre)+', casa: '+jsStr(p.casa)+', foto: '+jsStr(p.foto)+',\n    decants: '+(Object.keys(p.decants).length?objCorto(p.decants):'{}')+', completo: '+JSON.stringify(p.completo);
     if(p.color)s+=', color: '+jsStr(p.color);
     if(p.destacado)s+=', destacado: true';
+    if(p.foto2)s+=', foto2: '+jsStr(p.foto2);
+    if(p.categoria)s+=', categoria: '+jsStr(p.categoria);
+    if(p.para)s+=', para: '+jsStr(p.para);
     if(p.nuevo)s+=', nuevo: true';
     if(p.agotado)s+=', agotado: true';
     if(p.agotadoMl)s+=', agotadoMl: '+JSON.stringify(p.agotadoMl);
@@ -224,11 +230,11 @@ function abrirPanel(){
 function marcar(){sucio=true;var e=$('#dv-est');if(e){e.textContent='Hay cambios sin guardar';e.className='cg'}}
 function estado(){var e=$('#dv-est');if(!e)return;if(sucio){e.textContent='Hay cambios sin guardar';e.className='cg'}else{e.textContent=NUBE?'Conectado a la nube · todo guardado':(window.__DEV_ACTIVO?'Este navegador ya muestra cambios guardados':'Sin cambios');e.className=''}}
 
-var TABS=[['ped','Pedidos'],['perf','Perfumes'],['neg','Negocio y textos'],['env','Envío, pagos y códigos'],['pub','Publicar y respaldo']];
+var TABS=[['ped','Pedidos'],['perf','Perfumes'],['her','Herramientas'],['tie','Tienda'],['neg','Negocio y textos'],['env','Envío, pagos y códigos'],['pub','Publicar y respaldo']];
 function pintar(){
   $('.dv-tb').innerHTML=TABS.map(function(t){return '<button type="button" role="tab" aria-selected="'+(tab===t[0])+'" data-dv="tab" data-t="'+t[0]+'">'+t[1]+(t[0]==='perf'?' ('+D.PERFUMES.length+')':'')+'</button>'}).join('');
   var bd=$('#dv-bd'),y=bd.scrollTop;
-  bd.innerHTML=({ped:vPed,perf:vPerf,neg:vNeg,env:vEnv,pub:vPub})[tab]();
+  bd.innerHTML=({ped:vPed,perf:vPerf,her:vHer,tie:vTie,neg:vNeg,env:vEnv,pub:vPub})[tab]();
   bd.scrollTop=y;estado();
 }
 
@@ -272,6 +278,11 @@ function formPerf(p,i){
   h+='<div class="dv-ph">'+(p.foto?'<img alt="Foto actual" src="'+esc(p.foto)+'">':'')+'<div class="dv-f"><span>Foto</span>'
     +'<input class="dv-in" data-p="'+P+'foto" value="'+esc(p.foto&&p.foto.indexOf('data:')===0?'(foto subida desde aquí)':p.foto)+'" placeholder="fotos/mi-foto.jpg o https://…" aria-label="Ruta o enlace de la foto">'
     +'<label class="dv-bt sm" style="align-self:flex-start;cursor:pointer">Subir foto desde el equipo<input type="file" accept="image/*" data-foto="'+i+'" style="position:absolute;width:1px;height:1px;opacity:0"></label></div></div>';
+  h+='<div class="dv-ph">'+(p.foto2?'<img alt="Segunda foto" src="'+esc(p.foto2)+'">':'')+'<div class="dv-f"><span>Segunda foto (opcional, se alterna con la primera en el catálogo)</span>'
+    +'<input class="dv-in" data-p="'+P+'foto2" value="'+esc(p.foto2&&p.foto2.indexOf('data:')===0?'(foto subida desde aquí)':(p.foto2||''))+'" placeholder="fotos/otra-foto.jpg" aria-label="Ruta de la segunda foto">'
+    +'<label class="dv-bt sm" style="align-self:flex-start;cursor:pointer">Subir segunda foto<input type="file" accept="image/*" data-foto2="'+i+'" style="position:absolute;width:1px;height:1px;opacity:0"></label></div></div>';
+  h+='<label class="dv-f"><span>Sección / categoría</span><select class="dv-in" data-p="'+P+'categoria">'+[['','Automática (según la marca)'],['Diseñador','Diseñador'],['Árabe','Árabe'],['Nicho','Nicho']].map(function(o){return '<option value="'+o[0]+'"'+((p.categoria||'')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>';
+  h+='<label class="dv-f"><span>Para quién</span><select class="dv-in" data-p="'+P+'para">'+[['','Automático'],['el','Para él'],['ella','Para ella']].map(function(o){return '<option value="'+o[0]+'"'+((p.para||'')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>';
   h+='<h3>Precios de decant (MXN) · deja vacío si no vendes ese tamaño</h3><div class="dv-ml">'+ML.map(function(m){return campo(m+' ml','P.'+i+'.decants.'+m,(p.decants&&p.decants[m]!=null)?p.decants[m]:'',{type:'number',min:0})}).join('')+'</div>';
   h+='<h3>Frasco completo</h3>'+campo('Precio completo (0 = no se vende)',P+'completo',cons?'':(p.completo||0),{type:'number',min:0})+'<div class="dv-f" style="justify-content:flex-end">'+ck('Mostrar “consultar precio”',P+'consultar',cons)+'</div>';
   var agl=p.agotadoMl||[],conDec=ML.filter(function(m){return p.decants&&p.decants[m]!=null&&p.decants[m]!==''});
@@ -287,6 +298,46 @@ function formPerf(p,i){
   h+='<div class="dv-fa"><button class="dv-bt sm" type="button" data-dv="duplicar" data-i="'+i+'">Duplicar</button><button class="dv-bt sm rj" type="button" data-dv="borrar" data-i="'+i+'">Eliminar perfume</button></div>';
   return h+'</div>';
 }
+
+/* ---- tienda: cinta, instagram, decant del día, más buscados, tamaños ---- */
+function vTie(){
+  var N=D.NEGOCIO,h='<div class="dv-card"><h3>Cinta de aviso (arriba de la página)</h3><p>El texto que corre en la franja negra de arriba.</p><div class="dv-g">'
+    +'<div class="dv-f w">'+ck('Mostrar la cinta','G.avisoActivo',N.avisoActivo!==false)+'</div>'
+    +campo('Texto de la cinta','G.aviso',N.aviso||'Recuerda ver el Decant del día',{w:1})+'</div></div>';
+  h+='<div class="dv-card"><h3>Redes sociales</h3><div class="dv-g">'+campo('Enlace de Instagram','G.instagram',N.instagram||'https://www.instagram.com/astrove_parfums/',{w:1})+'</div></div>';
+  h+='<div class="dv-card"><h3>Decant del día</h3><p>Cada día la tienda elige un decant al azar y le baja el precio. Aquí lo prendes o apagas y eliges cuánto descuento lleva.</p><div class="dv-g">'
+    +'<div class="dv-f">'+ck('Activar el Decant del día','G.diaActivo',N.diaActivo!==false)+'</div>'
+    +campo('Descuento del día (%)','G.diaPct',N.diaPct||12,{type:'number',min:1})+'</div></div>';
+  h+='<div class="dv-card"><h3>Lo más buscado</h3><p>Los perfumes del filtro “Lo más buscado” en Perfumes completos. Escribe el nombre exacto, uno por renglón.</p><div class="dv-g">'
+    +campo('Perfumes (uno por renglón)','L.masBuscados',(N.masBuscados&&N.masBuscados.length?N.masBuscados:['Uomo Born in Roma Coral Fantasy','Le Male Elixir','Odyssey Mandarin Sky','Hawas Kobra','Nitro Red']).join('\n'),{area:1,rows:5,w:1})+'</div></div>';
+  h+='<div class="dv-card"><h3>Tamaños de decant</h3><p>Los mililitros que vendes y cuántas atomizaciones rinde cada uno. Después de guardar, el tamaño nuevo aparece en los precios de cada perfume.</p>';
+  D.TAMANOS.forEach(function(t,k){h+='<div class="dv-cod"><input class="dv-in p" type="number" min="1" aria-label="Mililitros" data-tam="'+k+'" data-tf="ml" value="'+esc(t.ml)+'"><span>ml · atomizaciones de</span><input class="dv-in p" type="number" min="0" aria-label="Atomizaciones mínimas" data-tam="'+k+'" data-tf="a0" value="'+esc(t.atom[0])+'"><span>a</span><input class="dv-in p" type="number" min="0" aria-label="Atomizaciones máximas" data-tam="'+k+'" data-tf="a1" value="'+esc(t.atom[1])+'"><button class="dv-bt sm rj" type="button" data-dv="quitaTam" data-k="'+k+'">Quitar</button></div>'});
+  h+='<button class="dv-bt sm" type="button" data-dv="nuevoTam">+ Agregar tamaño</button></div>';
+  return h;
+}
+
+/* ---- herramientas: cambios a muchos perfumes a la vez ---- */
+var HSEL={},hQ='',hF='todos';
+function hLista(){var q=hQ.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  return D.PERFUMES.map(function(p,i){return {p:p,i:i}}).filter(function(x){var p=x.p,k=(p.nombre+' '+p.casa).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),dec=p.decants&&Object.keys(p.decants).length,full=Number(p.completo)>0||p.completo==='consultar';
+    if(q&&k.indexOf(q)<0)return false;
+    return hF==='todos'||(hF==='dec'&&dec)||(hF==='full'&&full)||(hF==='of'&&p.oferta&&p.oferta.pct)||(hF==='ag'&&(p.agotado||(p.agotadoMl||[]).length))||(hF==='nv'&&p.nuevo)||(hF==='sin'&&!dec&&!Number(p.completo))})}
+function vHer(){
+  var l=hLista(),n=Object.keys(HSEL).length;
+  var F=[['todos','Todos'],['dec','Con decants'],['full','Con completo'],['of','En oferta'],['ag','Agotados'],['nv','Nuevos'],['sin','Sin precio']];
+  var h='<div class="dv-card"><h3>Cambiar muchos perfumes a la vez</h3><p>1) Elige los perfumes. 2) Escoge qué hacerles. 3) Toca “Guardar y publicar” abajo.</p>'
+   +'<div class="dv-bar"><label class="dv-f" style="flex:1;min-width:200px"><span>Buscar</span><input class="dv-in" type="search" data-dv-hq value="'+esc(hQ)+'" placeholder="Nombre o marca (ej. Lattafa)"></label></div>'
+   +'<div class="dv-acts" style="margin-bottom:10px">'+F.map(function(f){return '<button class="dv-bt sm'+(hF===f[0]?' pr':'')+'" type="button" data-dv="hF" data-f="'+f[0]+'" aria-pressed="'+(hF===f[0])+'">'+f[1]+'</button>'}).join('')+'</div>'
+   +'<div class="dv-acts" style="margin-bottom:10px;align-items:center"><button class="dv-bt sm" type="button" data-dv="hTodos">Seleccionar los '+l.length+' de la lista</button><button class="dv-bt sm" type="button" data-dv="hNada">Quitar selección</button><b style="font-size:14px">'+n+' seleccionado'+(n===1?'':'s')+'</b></div>'
+   +'<div style="max-height:300px;overflow:auto;border:1px solid #dcdfec;border-radius:12px;background:#fff">'+l.map(function(x){var p=x.p;return '<label class="dv-ck" style="padding:8px 12px;border-bottom:1px solid #eef0f6"><input type="checkbox" data-hsel="'+x.i+'"'+(HSEL[x.i]?' checked':'')+'><span style="flex:1">'+esc(p.nombre)+' <small style="color:#5a5f78">· '+esc(p.casa)+'</small></span>'+etiq(p)+'</label>'}).join('')+(l.length?'':'<div class="dv-vac">No hay perfumes con ese filtro.</div>')+'</div></div>';
+  h+='<div class="dv-card"><h3>Ofertas</h3><div class="dv-g">'+'<label class="dv-f"><span>Descuento (%)</span><input class="dv-in" id="dv-h-pct" type="number" min="1" max="90" placeholder="15"></label><label class="dv-f"><span>Termina el (opcional)</span><input class="dv-in" id="dv-h-hasta" type="date"></label></div><div class="dv-acts" style="margin-top:10px"><button class="dv-bt pr" type="button" data-dv="hOferta">Poner oferta a los seleccionados</button><button class="dv-bt" type="button" data-dv="hQuitaOferta">Quitar oferta</button></div></div>';
+  h+='<div class="dv-card"><h3>Subir o bajar precios</h3><p>Usa un número positivo para subir (10 = +10%) o negativo para bajar (-10). Los precios quedan terminando en 0.</p><div class="dv-g"><label class="dv-f"><span>Cambio (%)</span><input class="dv-in" id="dv-h-aj" type="number" placeholder="10"></label><label class="dv-f"><span>Aplicar a</span><select class="dv-in" id="dv-h-donde"><option value="ambos">Decants y frasco completo</option><option value="dec">Solo decants</option><option value="full">Solo frasco completo</option></select></label></div><div class="dv-acts" style="margin-top:10px"><button class="dv-bt pr" type="button" data-dv="hPrecio">Cambiar precios</button></div></div>';
+  h+='<div class="dv-card"><h3>Etiquetas y disponibilidad</h3><div class="dv-acts"><button class="dv-bt" type="button" data-dv="hNuevo">Marcar como Nuevo</button><button class="dv-bt" type="button" data-dv="hQuitaNuevo">Quitar Nuevo</button><button class="dv-bt" type="button" data-dv="hAgotar">Marcar agotados</button><button class="dv-bt" type="button" data-dv="hDisp">Marcar disponibles</button><button class="dv-bt" type="button" data-dv="hCarr">Poner en el carrusel</button><button class="dv-bt" type="button" data-dv="hQuitaCarr">Quitar del carrusel</button></div></div>';
+  h+='<div class="dv-card"><h3>Pasar a decants con los mismos precios</h3><p>Pon precios por tamaño y se aplican a todos los seleccionados (útil para pasar completos a decants).</p><div class="dv-ml">'+ML.map(function(m){return '<label class="dv-f"><span>'+m+' ml ($)</span><input class="dv-in" id="dv-h-d'+m+'" type="number" min="0"></label>'}).join('')+'</div><div class="dv-acts" style="margin-top:10px"><button class="dv-bt pr" type="button" data-dv="hDecants">Poner estos precios de decant</button></div></div>';
+  return h;
+}
+function hAplicar(fn){var ks=Object.keys(HSEL);if(!ks.length){aviso('Primero elige perfumes en la lista',1);return}ks.forEach(function(k){var p=D.PERFUMES[+k];if(p)fn(p)});marcar();aviso('Listo en '+ks.length+' perfume'+(ks.length===1?'':'s')+'. Toca “Guardar y publicar”.');pintar()}
+function r10e(x){return Math.max(10,Math.round(x/10)*10)}
 
 /* ---- negocio ---- */
 function vNeg(){
@@ -315,6 +366,7 @@ function vEnv(){
 function vPub(){
   if(NUBE)return '<div class="dv-card"><h3>Guardar y publicar</h3><p>Tus cambios se guardan en la nube del sitio. En cuanto tocas “Guardar y publicar”, cualquier persona que abra o recargue la página ya ve la versión nueva, en cualquier celular o computadora.</p><div class="dv-acts"><button class="dv-bt pr" type="button" data-dv="guardar">Guardar y publicar</button></div></div>'
    +'<div class="dv-card"><h3>Respaldo</h3><p>Cada vez que guardas, la versión anterior queda respaldada en la nube. Además puedes descargar una copia a tu equipo.</p><div class="dv-acts"><button class="dv-bt" type="button" data-dv="bajaResp">Descargar respaldo (.json)</button><label class="dv-bt" style="cursor:pointer">Cargar respaldo<input type="file" accept=".json,application/json" data-resp style="position:absolute;width:1px;height:1px;opacity:0"></label><button class="dv-bt" type="button" data-dv="bajaProd">Descargar productos.js</button><button class="dv-bt" type="button" data-dv="bajaNot">Descargar notas.js</button></div></div>'
+   +'<div class="dv-card"><h3>Versiones anteriores</h3><p>Cada vez que guardas, la versión de antes se queda guardada. Si algo salió mal, regresa a una de ellas.</p>'+(VERS===undefined?'<button class="dv-bt" type="button" data-dv="verVer">Ver versiones guardadas</button>':VERS===null?'<div class="dv-vac">Cargando…</div>':(VERS.length?VERS.map(function(k){return '<div class="dv-cod"><span style="flex:1">'+esc(new Date(k.slice(9)).toLocaleString('es-MX'))+'</span><button class="dv-bt sm" type="button" data-dv="restVer" data-k="'+esc(k)+'">Regresar a esta</button></div>'}).join(''):'<div class="dv-vac">Todavía no hay versiones anteriores.</div>'))+'</div>'
    +'<div class="dv-card"><h3>Volver al original</h3><p>Quita lo guardado en la nube y la página vuelve a mostrar los archivos productos.js y notas.js originales. Lo actual queda respaldado.</p><div class="dv-acts"><button class="dv-bt rj" type="button" data-dv="original">Volver al catálogo original</button></div></div>'
    +claveCard();
   return '<div class="dv-card"><h3>1. Guardar en este navegador</h3><p>“Guardar y ver en la página” aplica tus cambios al instante, pero solo en este navegador. Tus clientes todavía no los ven.</p><div class="dv-acts"><button class="dv-bt pr" type="button" data-dv="guardar">Guardar y ver en la página</button></div></div>'
@@ -340,11 +392,12 @@ function setPath(path,raw,el){
     else if(f==='consultar'){p.completo=el.checked?'consultar':0;var c=document.querySelector('[data-p="P.'+i+'.completo"]');if(c)c.value=''}
     else if(f==='completo'){var n=num(raw);p.completo=n===null?0:n;var cc=document.querySelector('[data-p="P.'+i+'.consultar"]');if(cc)cc.checked=false}
     else if(f==='nombre'){var old=p.nombre,kk=D.PORTADA_PERFUMES.indexOf(old);p.nombre=raw;if(kk>-1)D.PORTADA_PERFUMES[kk]=raw}
-    else if(f==='foto'){if(raw!=='(foto subida desde aquí)')p.foto=raw.trim()}
+    else if(f==='foto'||f==='foto2'){if(raw!=='(foto subida desde aquí)')p[f]=raw.trim()}
+    else if(f==='categoria'||f==='para'){if(raw)p[f]=raw;else delete p[f]}
     else p[f]=raw;
   }
   else if(t==='N'){var pn=D.PERFUMES[+a[1]];pn.notas=pn.notas||{};var key=a[2];if(key==='proyeccion'||key==='duracion'){var nv=num(raw);if(nv===null)delete pn.notas[key];else pn.notas[key]=nv}else pn.notas[key]=raw}
-  else if(t==='G'){if(a[1]==='pasos')D.NEGOCIO.pasos[+a[2]][+a[3]]=raw;else D.NEGOCIO[a[1]]=raw}
+  else if(t==='G'){if(a[1]==='pasos')D.NEGOCIO.pasos[+a[2]][+a[3]]=raw;else D.NEGOCIO[a[1]]=(el&&el.type==='checkbox')?el.checked:raw}
   else if(t==='L'){var lst=raw.split('\n').map(function(x){return x.trim()}).filter(Boolean);if(a[1]==='PAGOS')D.PAGOS=lst;else D.NEGOCIO[a[1]]=lst}
   else if(t==='E'){D.ENVIO[a[1]]=(a[1]==='costo'||a[1]==='gratisDesde')?(num(raw)||0):raw}
   else if(t==='R'){D.PROMO[a[1]]=num(raw)||0}
@@ -355,24 +408,28 @@ function entrada(e){
   if(el.hasAttribute('data-dv-q')){filtro=el.value;var pos=el.selectionStart;pintar();var q=$('[data-dv-q]');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}}return}
   if(el.dataset.p&&el.type!=='checkbox'&&el.tagName!=='SELECT')setPath(el.dataset.p,el.value,el);
   if(el.dataset.cod!=null||el.dataset.codp!=null)leerCodigos();
+  if(el.dataset.tam!=null){var tk=+el.dataset.tam,tv=num(el.value),tt=D.TAMANOS[tk];if(tt&&tv!==null){if(el.dataset.tf==='ml')tt.ml=tv;else tt.atom[el.dataset.tf==='a0'?0:1]=tv;marcar()}}
+  if(el.hasAttribute('data-dv-hq')){hQ=el.value;var ps=el.selectionStart;pintar();var hq=$('[data-dv-hq]');if(hq){hq.focus();try{hq.setSelectionRange(ps,ps)}catch(_){}}}
 }
 function cambio(e){
   var el=e.target;
   if(el.dataset.p&&(el.type==='checkbox'||el.tagName==='SELECT'||el.type==='color')){setPath(el.dataset.p,el.value,el);if(el.type==='checkbox'&&/^P\.\d+\.(destacado|portada|nuevo|agotado|ag\.)/.test(el.dataset.p)){var r=$('#dv-it-'+el.dataset.p.split('.')[1]+' .tx b');if(r)refrescaFila(+el.dataset.p.split('.')[1])}}
   if(el.dataset.p&&/^P\.\d+\.(nombre|casa|oferta\.pct|oferta\.hasta)$/.test(el.dataset.p))refrescaFila(+el.dataset.p.split('.')[1]);
+  if(el.dataset.hsel!=null){if(el.checked)HSEL[el.dataset.hsel]=1;else delete HSEL[el.dataset.hsel];var bb=document.querySelector('[data-dv="hTodos"]');if(bb&&bb.nextElementSibling&&bb.nextElementSibling.nextElementSibling){var nn=Object.keys(HSEL).length;bb.nextElementSibling.nextElementSibling.textContent=nn+' seleccionado'+(nn===1?'':'s')}}
   if(el.dataset.pedEstado){var pe=el.dataset.pedEstado,nv=el.value;api('pedidoEstado',{id:pe,estado:nv}).then(function(){(PED||[]).forEach(function(x){if(x.id===pe)x.estado=nv});pintar();aviso('Pedido marcado como '+nv)},errNube)}
   if(el.dataset.foto!=null&&el.files&&el.files[0])subirFoto(+el.dataset.foto,el.files[0]);
+  if(el.dataset.foto2!=null&&el.files&&el.files[0])subirFoto(+el.dataset.foto2,el.files[0],'foto2');
   if(el.hasAttribute('data-resp')&&el.files&&el.files[0])cargarResp(el.files[0]);
 }
 function etiq(p){var port=D.PORTADA_PERFUMES.indexOf(p.nombre)>-1,ag=(p.agotadoMl||[]).length;return (p.nuevo?'<span class="dv-tag nv">Nuevo</span>':'')+(p.oferta&&p.oferta.pct?'<span class="dv-tag of">−'+p.oferta.pct+'%</span>':'')+(p.agotado?'<span class="dv-tag ag">Agotado</span>':ag?'<span class="dv-tag ag">'+ag+' agotado'+(ag>1?'s':'')+'</span>':'')+(p.destacado?'<span class="dv-tag">Carrusel</span>':'')+(port?'<span class="dv-tag">Portada</span>':'')}
 function refrescaFila(i){var p=D.PERFUMES[i],b=$('#dv-it-'+i+' .tx');if(!b)return;b.innerHTML='<b>'+esc(p.nombre||'(sin nombre)')+etiq(p)+'</b><small>'+esc(p.casa||'')+' · '+esc(resumen(p))+'</small>'}
 function leerCodigos(){var o={};document.querySelectorAll('[data-cod]').forEach(function(inp){var k=inp.dataset.cod,c=inp.value.trim(),p=document.querySelector('[data-codp="'+k+'"]');if(c)o[c]=num(p&&p.value)||0});D.CODIGOS=o;marcar()}
-function subirFoto(i,file){
+function subirFoto(i,file,campoF){campoF=campoF||'foto';
   var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){
     var s=Math.min(1,700/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);var u=c.toDataURL('image/webp',.85);if(u.indexOf('data:image/webp')!==0)u=c.toDataURL('image/jpeg',.85);
-    if(NUBE){aviso('Subiendo foto…');api('foto',{imagen:u}).then(function(j){D.PERFUMES[i].foto=j.url;marcar();pintar();aviso('Foto subida. Guarda para publicarla.')},errNube);return}
-    D.PERFUMES[i].foto=u;marcar();pintar();aviso('Foto lista. Guarda para verla en la página.')};im.onerror=function(){aviso('Esa imagen no se pudo abrir',1)};im.src=r.result};
+    if(NUBE){aviso('Subiendo foto…');api('foto',{imagen:u}).then(function(j){D.PERFUMES[i][campoF]=j.url;marcar();pintar();aviso('Foto subida. Guarda para publicarla.')},errNube);return}
+    D.PERFUMES[i][campoF]=u;marcar();pintar();aviso('Foto lista. Guarda para verla en la página.')};im.onerror=function(){aviso('Esa imagen no se pudo abrir',1)};im.src=r.result};
   r.readAsDataURL(file);
 }
 function cargarResp(file){
@@ -388,7 +445,7 @@ function guardar(){
   if(!ls(KEY,txt)){aviso('No se pudo guardar: el navegador se quedó sin espacio. Usa rutas de foto en vez de subir fotos.',1);return}
   sucio=false;ss('astrove-dev-reabrir','1');aviso('Guardado. Recargando…');setTimeout(function(){location.reload()},400);
 }
-var PED=null,pedF='activos',pedCargando=false;
+var PED=null,pedF='activos',pedCargando=false,VERS;
 function cargarPedidos(){if(!NUBE||pedCargando)return;pedCargando=true;api('pedidos').then(function(j){PED=j.pedidos||[];pedCargando=false;if(tab==='ped')pintar()},function(e){pedCargando=false;PED=PED||[];errNube(e);if(tab==='ped')pintar()})}
 function pesos(n){return '$'+Number(n||0).toLocaleString('es-MX')}
 function vPed(){
@@ -398,7 +455,7 @@ function vPed(){
   var F=[['activos','Por atender'],['todos','Todos'],['nuevo','Nuevos'],['confirmado','Confirmados'],['entregado','Entregados'],['cancelado','Cancelados']];
   var l=PED.filter(function(x){return pedF==='todos'||(pedF==='activos'?(x.estado==='nuevo'||x.estado==='confirmado'):x.estado===pedF)});
   var h='<div class="dv-kpi"><div><small>Nuevos</small><b>'+cnt.nuevo+'</b></div><div><small>Confirmados</small><b>'+cnt.confirmado+'</b></div><div><small>Entregados</small><b>'+cnt.entregado+'</b></div><div><small>Vendido (confirmados + entregados)</small><b>'+pesos(venta)+'</b></div></div>';
-  h+='<div class="dv-bar" style="align-items:center">'+F.map(function(f){return '<button class="dv-bt sm'+(pedF===f[0]?' pr':'')+'" type="button" data-dv="pedF" data-f="'+f[0]+'" aria-pressed="'+(pedF===f[0])+'">'+f[1]+'</button>'}).join('')+'<button class="dv-bt sm" type="button" data-dv="pedRec" style="margin-left:auto">Actualizar</button></div>';
+  h+='<div class="dv-bar" style="align-items:center">'+F.map(function(f){return '<button class="dv-bt sm'+(pedF===f[0]?' pr':'')+'" type="button" data-dv="pedF" data-f="'+f[0]+'" aria-pressed="'+(pedF===f[0])+'">'+f[1]+'</button>'}).join('')+'<button class="dv-bt sm" type="button" data-dv="pedCSV" style="margin-left:auto">Descargar en Excel (CSV)</button><button class="dv-bt sm" type="button" data-dv="pedRec">Actualizar</button></div>';
   h+='<p style="margin:0 0 12px;font-size:13px;color:#4a4f66">Un pedido aparece aquí cuando el cliente toca “Pedir por WhatsApp”. Márcalo como confirmado cuando te escriba y pague.</p>';
   if(!l.length)return h+'<div class="dv-vac">No hay pedidos en esta vista.</div>';
   return h+l.map(function(x){var c=x.cliente||{},f=new Date(x.fecha),tel=String(c.tel||'').replace(/\D/g,'');
@@ -425,6 +482,24 @@ function clic(e){
   else if(a==='guardar')guardar();
   else if(a==='pedF'){pedF=b.dataset.f;pintar()}
   else if(a==='pedRec'){PED=null;pintar()}
+  else if(a==='pedCSV'){var cs=function(v){v=String(v==null?'':v);return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};var filas=[['Fecha','Pedido','Estado','Cliente','Teléfono','Dirección','Productos','Subtotal','Descuentos','Envío','Total','Pago']].concat((PED||[]).map(function(x){var c=x.cliente||{};return [new Date(x.fecha).toLocaleString('es-MX'),x.id.slice(-6).toUpperCase(),x.estado,c.nom||'Envío directo',c.tel||'',[c.dir,c.int,c.col,c.cp,c.mun].filter(Boolean).join(', '),(x.items||[]).map(function(it){return it.nombre+' '+it.tam+' x'+it.q}).join(' | '),x.subtotal,(x.promo||0)+(x.codDesc||0),x.envio,x.total,x.pago]}));descargar('pedidos-astrove.csv','\ufeff'+filas.map(function(r){return r.map(cs).join(',')}).join('\n'),'text/csv;charset=utf-8')}
+  else if(a==='hF'){hF=b.dataset.f;pintar()}
+  else if(a==='hTodos'){hLista().forEach(function(x){HSEL[x.i]=1});pintar()}
+  else if(a==='hNada'){HSEL={};pintar()}
+  else if(a==='hOferta'){var hp=num(($('#dv-h-pct')||{}).value),hh=($('#dv-h-hasta')||{}).value||'';if(!hp||hp<=0){aviso('Escribe el porcentaje de la oferta',1);return}hAplicar(function(p){p.oferta={pct:Math.min(90,hp),hasta:hh}})}
+  else if(a==='hQuitaOferta')hAplicar(function(p){delete p.oferta});
+  else if(a==='hPrecio'){var aj=num(($('#dv-h-aj')||{}).value),dn=($('#dv-h-donde')||{}).value||'ambos';if(!aj){aviso('Escribe cuánto subir o bajar (%)',1);return}hAplicar(function(p){if(dn!=='full'&&p.decants)Object.keys(p.decants).forEach(function(m){var v=Number(p.decants[m]);if(v>0)p.decants[m]=r10e(v*(100+aj)/100)});if(dn!=='dec'&&Number(p.completo)>0)p.completo=r10e(Number(p.completo)*(100+aj)/100)})}
+  else if(a==='hNuevo')hAplicar(function(p){p.nuevo=true});
+  else if(a==='hQuitaNuevo')hAplicar(function(p){p.nuevo=false});
+  else if(a==='hAgotar')hAplicar(function(p){p.agotado=true});
+  else if(a==='hDisp')hAplicar(function(p){p.agotado=false;p.agotadoMl=[]});
+  else if(a==='hCarr')hAplicar(function(p){p.destacado=true});
+  else if(a==='hQuitaCarr')hAplicar(function(p){p.destacado=false});
+  else if(a==='hDecants'){var dd={},dn2=0;ML.forEach(function(m){var v=num(($('#dv-h-d'+m)||{}).value);if(v!==null&&v>0){dd[m]=v;dn2++}});if(!dn2){aviso('Pon al menos un precio',1);return}hAplicar(function(p){p.decants=JSON.parse(JSON.stringify(dd))})}
+  else if(a==='nuevoTam'){var ult=D.TAMANOS[D.TAMANOS.length-1]||{ml:5,atom:[80,100]};D.TAMANOS.push({ml:ult.ml*2,atom:[ult.atom[0]*2,ult.atom[1]*2]});marcar();pintar()}
+  else if(a==='quitaTam'){if(D.TAMANOS.length<2){aviso('Debe quedar al menos un tamaño',1);return}D.TAMANOS.splice(+b.dataset.k,1);marcar();pintar()}
+  else if(a==='verVer'){VERS=null;pintar();api('respaldos').then(function(j){VERS=j.respaldos||[];pintar()},function(e){VERS=[];errNube(e);pintar()})}
+  else if(a==='restVer'){var kv=b.dataset.k;if(!window.confirm('¿Regresar el catálogo a la versión del '+new Date(kv.slice(9)).toLocaleString('es-MX')+'? Lo de ahora queda respaldado.'))return;api('restaurar',{key:kv}).then(function(){sucio=false;ss('astrove-dev-reabrir','1');location.reload()},errNube)}
   else if(a==='pedBorrar'){var pid=b.dataset.id;if(!window.confirm('¿Borrar este pedido de la lista?'))return;api('pedidoBorrar',{id:pid}).then(function(){PED=(PED||[]).filter(function(x){return x.id!==pid});pintar();aviso('Pedido borrado')},errNube)}
   else if(a==='descartarSesion'){cargarEstado();abierto=-1;pintar();aviso('Cambios de esta sesión deshechos')}
   else if(a==='bajaProd')descargar('productos.js',productosJS(armar()));

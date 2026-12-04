@@ -94,6 +94,22 @@ export default async (req) => {
       return json({ ok: true });
     }
 
+    case "respaldos": {
+      const { blobs } = await datos.list({ prefix: "respaldo/" });
+      return json({ ok: true, respaldos: blobs.map((b) => b.key).sort().reverse().slice(0, 30) });
+    }
+
+    case "restaurar": {
+      const key = String(body.key || "");
+      if (!key.startsWith("respaldo/")) return json({ error: "Versión inválida" }, 400);
+      const v = await datos.get(key);
+      if (!v) return json({ error: "No existe esa versión" }, 404);
+      const prev = await datos.get("datos");
+      if (prev) await datos.set("respaldo/" + new Date().toISOString(), prev);
+      await datos.set("datos", v);
+      return json({ ok: true });
+    }
+
     case "pedidos": {
       const st = getStore({ name: "pedidos", consistency: "strong" });
       const { blobs } = await st.list();
