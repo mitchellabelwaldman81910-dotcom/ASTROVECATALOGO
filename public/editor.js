@@ -474,7 +474,7 @@ function clic(e){
   else if(a==='tab'){tab=b.dataset.t;$('#dv-bd').scrollTop=0;pintar()}
   else if(a==='editar'){abierto=abierto===i?-1:i;pintar();if(abierto===i){var it=$('#dv-it-'+i);if(it)it.scrollIntoView({block:'nearest'})}}
   else if(a==='sube'||a==='baja'){var j=a==='sube'?i-1:i+1;if(j<0||j>=D.PERFUMES.length)return;var t=D.PERFUMES[i];D.PERFUMES[i]=D.PERFUMES[j];D.PERFUMES[j]=t;if(abierto===i)abierto=j;else if(abierto===j)abierto=i;marcar();pintar()}
-  else if(a==='nuevo'){D.PERFUMES.unshift({nombre:'Nuevo perfume',casa:'',foto:'',decants:{},completo:0,color:'#1f4fbf',notas:{}});abierto=0;filtro='';marcar();pintar();$('#dv-bd').scrollTop=0;var f=document.querySelector('[data-p="P.0.nombre"]');if(f){f.focus();f.select()}}
+  else if(a==='nuevo'){D.PERFUMES.unshift({nombre:'Nuevo perfume',casa:'',foto:'',decants:{},completo:'consultar',color:'#1f4fbf',notas:{}});abierto=0;filtro='';marcar();pintar();$('#dv-bd').scrollTop=0;var f=document.querySelector('[data-p="P.0.nombre"]');if(f){f.focus();f.select()}}
   else if(a==='duplicar'){var c=copia(D.PERFUMES[i]);c.nombre+=' (copia)';c.destacado=false;D.PERFUMES.splice(i+1,0,c);abierto=i+1;marcar();pintar()}
   else if(a==='borrar'){var p=D.PERFUMES[i];if(!window.confirm('¿Eliminar "'+p.nombre+'" del catálogo?'))return;var k=D.PORTADA_PERFUMES.indexOf(p.nombre);if(k>-1)D.PORTADA_PERFUMES.splice(k,1);D.PERFUMES.splice(i,1);abierto=-1;marcar();pintar()}
   else if(a==='nuevoCod'){leerCodigos();var n='CODIGO'+(Object.keys(D.CODIGOS).length+1);D.CODIGOS[n]=10;marcar();pintar()}
